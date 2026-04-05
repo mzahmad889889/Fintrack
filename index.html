@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FinTrack">
+<meta name="application-name" content="FinTrack">
+<meta name="theme-color" content="#16A34A">
+<meta name="description" content="Personal expense and loan tracker. Works 100% offline.">
+<title>FinTrack</title>
+
+<!-- Manifest injected via JS below -->
+<!-- Apple touch icons injected via JS below -->
+
+<style>
+/* ── Reset & Base ─────────────────────────── */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',sans-serif;background:#F5F5F0;color:#111;max-width:480px;margin:0 auto;display:flex;flex-direction:column;height:100%;position:relative;overflow:hidden}
+::-webkit-scrollbar{display:none}
+input,select,button,textarea{font-family:inherit}
+
+/* ── Safe areas ───────────────────────────── */
+.hdr{padding-top:calc(14px + env(safe-area-inset-top,0px))}
+.bnav{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+
+/* ── Layout ───────────────────────────────── */
+#app{display:flex;flex-direction:column;height:100%}
+.hdr{background:#fff;border-bottom:1px solid #EBEBEB;padding-left:18px;padding-right:18px;padding-bottom:13px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:90;position:relative}
+.scroll-area{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.main{padding:18px 16px 20px}
+.bnav{background:#fff;border-top:1px solid #EBEBEB;display:flex;flex-shrink:0;z-index:90}
+
+/* ── Logo ─────────────────────────────────── */
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#16A34A,#15803D);color:#fff;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(22,163,74,.35)}
+.logo-title{font-size:17px;font-weight:700;line-height:1.1}
+.logo-sub{font-size:11px;color:#9CA3AF;margin-top:1px}
+.hdr-date{font-size:12px;color:#9CA3AF;font-weight:500}
+
+/* ── Bottom nav ───────────────────────────── */
+.bnav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 6px;background:none;border:none;cursor:pointer;color:#B0B0B0;font-size:10px;font-weight:500;transition:color .15s}
+.bnav-item.active{color:#16A34A;font-weight:700}
+.bnav-icon{font-size:22px;line-height:1}
+
+/* ── Cards ────────────────────────────────── */
+.card{background:#fff;border-radius:18px;padding:16px;border:1px solid #EBEBEB;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.card-green{background:#F0FDF4;border-color:#BBF7D0}
+.card-red{background:#FEF2F2;border-color:#FECACA}
+.card-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+
+/* ── Typography ───────────────────────────── */
+.label{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#9CA3AF;margin-bottom:3px}
+.label-green{color:#16A34A}
+.label-red{color:#DC2626}
+.big-num{font-size:32px;font-weight:800;color:#111;letter-spacing:-.5px}
+.mid-num{font-size:21px;font-weight:700}
+.sm-note{font-size:12px;color:#9CA3AF;margin-top:2px}
+.section-title{font-size:18px;font-weight:700;margin-bottom:14px}
+
+/* ── Progress bar ─────────────────────────── */
+.bar-wrap{height:8px;background:#EBEBEB;border-radius:99px;overflow:hidden;margin:6px 0}
+.bar-fill{height:100%;border-radius:99px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+
+/* ── Filter pills ─────────────────────────── */
+.pills{display:flex;gap:7px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px}
+.pill{padding:7px 14px;border-radius:99px;border:none;cursor:pointer;font-size:13px;white-space:nowrap;font-weight:500;background:#F0F0EC;color:#6B7280;transition:all .15s}
+.pill.active{background:#16A34A;color:#fff;font-weight:700}
+
+/* ── Expense item ─────────────────────────── */
+.exp-item{display:flex;align-items:center;gap:12px;background:#fff;border-radius:15px;padding:13px 14px;border:1px solid #EBEBEB;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.03)}
+.cat-icon-wrap{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:23px;flex-shrink:0}
+.exp-name{font-weight:600;font-size:14px}
+.exp-meta{font-size:12px;color:#9CA3AF;margin-top:2px}
+.exp-amt{font-weight:700;font-size:15px}
+.del-btn{font-size:11px;color:#FCA5A5;background:none;border:none;cursor:pointer;padding:2px 0;display:block}
+
+/* ── Loan item ────────────────────────────── */
+.loan-item{background:#fff;border-radius:15px;padding:14px;border:1px solid #EBEBEB;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.03)}
+.loan-name{font-weight:700;font-size:15px}
+.loan-meta{font-size:12px;color:#9CA3AF;margin-top:2px}
+.badge{font-size:11px;padding:2px 8px;border-radius:99px;font-weight:600;margin-left:6px;vertical-align:middle}
+.badge-green{background:#F0FDF4;color:#16A34A}
+.badge-red{background:#FEF2F2;color:#DC2626}
+.badge-gray{background:#F3F4F6;color:#9CA3AF}
+.loan-actions{display:flex;gap:8px;margin-top:11px}
+.btn-outline{flex:1;padding:9px;border-radius:10px;border:1px solid #E5E7EB;background:#fff;cursor:pointer;font-size:13px;font-weight:600;color:#6B7280;transition:all .15s}
+.btn-outline.settled{border-color:#BBF7D0;background:#F0FDF4;color:#16A34A}
+.btn-danger-sm{padding:9px 14px;border-radius:10px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;cursor:pointer;font-size:13px}
+
+/* ── Budget ───────────────────────────────── */
+.budget-item{background:#fff;border-radius:15px;padding:14px;border:1px solid #EBEBEB;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.03)}
+.budget-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.budget-cat{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.edit-btn{background:none;border:1px solid #E5E7EB;border-radius:8px;padding:5px 11px;cursor:pointer;font-size:12px;color:#6B7280}
+.edit-row{display:flex;gap:6px;align-items:center}
+.inline-input{width:115px;padding:6px 9px;border:1.5px solid #16A34A;border-radius:9px;font-size:14px;outline:none;background:#F0FDF4}
+.confirm-btn{background:#16A34A;color:#fff;border:none;border-radius:8px;padding:6px 11px;cursor:pointer;font-size:15px}
+.cancel-btn{background:#F3F4F6;border:none;border-radius:8px;padding:6px 11px;cursor:pointer;font-size:15px}
+
+/* ── Bar chart ────────────────────────────── */
+.bar-chart{display:flex;align-items:flex-end;gap:7px;height:110px;padding:0 2px;margin:8px 0}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%}
+.bar-body{width:100%;background:linear-gradient(to top,#16A34A,#4ADE80);border-radius:7px 7px 0 0;min-height:4px;transition:height .5s ease}
+.bar-label{font-size:9px;color:#9CA3AF;text-align:center;white-space:nowrap}
+.bar-val{font-size:9px;color:#6B7280;font-weight:600}
+
+/* ── Donut ────────────────────────────────── */
+.donut-wrap{display:flex;align-items:center;gap:16px;margin:10px 0}
+.donut{width:96px;height:96px;border-radius:50%;flex-shrink:0;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.legend{flex:1;display:flex;flex-direction:column;gap:7px}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:12px}
+.legend-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.legend-label{color:#6B7280;flex:1}
+.legend-val{font-weight:600;font-size:12px}
+
+/* ── FAB ──────────────────────────────────── */
+.fab{position:absolute;bottom:calc(72px + env(safe-area-inset-bottom,0px));right:18px;width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#16A34A,#15803D);color:#fff;border:none;font-size:30px;cursor:pointer;box-shadow:0 4px 20px rgba(22,163,74,.5),0 2px 6px rgba(0,0,0,.15);display:none;align-items:center;justify-content:center;z-index:110;transition:transform .15s,box-shadow .15s}
+.fab:active{transform:scale(.92);box-shadow:0 2px 10px rgba(22,163,74,.4)}
+
+/* ── Modal ────────────────────────────────── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:flex;align-items:flex-end;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.modal-sheet{background:#fff;width:100%;max-width:480px;margin:0 auto;border-radius:22px 22px 0 0;padding:24px 20px calc(24px + env(safe-area-inset-bottom,0px));max-height:91vh;overflow-y:auto;animation:slideUp .28s cubic-bezier(.4,0,.2,1)}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.modal-title{font-size:18px;font-weight:700}
+.close-btn{background:#F3F4F6;border:none;border-radius:9px;width:32px;height:32px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+.form-label{display:block;font-size:11px;font-weight:700;color:#9CA3AF;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.form-group{margin-bottom:14px}
+.form-input,.form-select{width:100%;padding:12px 13px;border:1.5px solid #E5E7EB;border-radius:12px;font-size:15px;background:#FAFAFA;outline:none;-webkit-appearance:none;transition:border-color .15s}
+.form-input:focus,.form-select:focus{border-color:#16A34A;background:#F0FDF4}
+.sub-tabs{display:flex;gap:8px;margin-bottom:16px}
+.sub-tab{flex:1;padding:11px;border-radius:13px;border:none;cursor:pointer;font-weight:600;font-size:14px;transition:all .15s}
+.sub-tab.active{background:#111;color:#fff}
+.sub-tab:not(.active){background:#F3F4F6;color:#6B7280}
+.btn-primary{width:100%;padding:14px;border-radius:13px;border:none;background:linear-gradient(135deg,#16A34A,#15803D);color:#fff;font-size:16px;font-weight:700;cursor:pointer;margin-top:4px;box-shadow:0 3px 12px rgba(22,163,74,.35);letter-spacing:.01em}
+.btn-primary:active{transform:scale(.98)}
+.add-top-btn{background:#16A34A;color:#fff;border:none;border-radius:10px;padding:8px 16px;font-weight:600;cursor:pointer;font-size:14px}
+
+/* ── Install banner ───────────────────────── */
+#install-banner{display:none;align-items:center;gap:10px;background:#fff;border-bottom:1px solid #EBEBEB;padding:10px 16px;z-index:95;animation:fadeIn .3s ease;flex-shrink:0}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.install-text{flex:1;font-size:13px;color:#374151;font-weight:500}
+.install-text b{color:#16A34A}
+.install-yes{background:#16A34A;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer}
+.install-no{background:none;border:none;color:#9CA3AF;font-size:13px;cursor:pointer;padding:4px}
+
+/* ── Toast ────────────────────────────────── */
+#toast{position:fixed;bottom:calc(80px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%) translateY(20px);background:#111;color:#fff;padding:10px 20px;border-radius:99px;font-size:13px;font-weight:600;opacity:0;transition:all .3s;z-index:300;white-space:nowrap;pointer-events:none}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── Net row ──────────────────────────────── */
+.net-row{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #F3F4F6;font-size:13px}
+.net-row:last-child{border-bottom:none}
+
+/* ── Empty state ──────────────────────────── */
+.empty{text-align:center;padding:48px 20px;color:#9CA3AF}
+.empty-icon{font-size:40px;margin-bottom:10px}
+.empty-text{font-size:14px}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- Install Banner -->
+  <div id="install-banner">
+    <span style="font-size:24px">📲</span>
+    <div class="install-text">Install <b>FinTrack</b> on your home screen for offline use!</div>
+    <button class="install-yes" id="install-yes-btn">Install</button>
+    <button class="install-no" onclick="dismissInstall()">✕</button>
+  </div>
+
+  <!-- Header -->
+  <div class="hdr">
+    <div class="logo">
+      <div class="logo-icon">F</div>
+      <div>
+        <div class="logo-title">FinTrack</div>
+        <div class="logo-sub">Personal Finance</div>
+      </div>
+    </div>
+    <div class="hdr-date" id="hdr-date"></div>
+  </div>
+
+  <!-- Scrollable content -->
+  <div class="scroll-area">
+    <div class="main" id="main"></div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <div class="bnav">
+    <button class="bnav-item active" onclick="setTab('dashboard')" id="tab-dashboard">
+      <span class="bnav-icon">⊞</span>Home
+    </button>
+    <button class="bnav-item" onclick="setTab('expenses')" id="tab-expenses">
+      <span class="bnav-icon">↑</span>Expenses
+    </button>
+    <button class="bnav-item" onclick="setTab('loans')" id="tab-loans">
+      <span class="bnav-icon">⇄</span>Loans
+    </button>
+    <button class="bnav-item" onclick="setTab('budget')" id="tab-budget">
+      <span class="bnav-icon">◎</span>Budget
+    </button>
+    <button class="bnav-item" onclick="setTab('reports')" id="tab-reports">
+      <span class="bnav-icon">≋</span>Reports
+    </button>
+  </div>
+
+  <!-- FAB -->
+  <button class="fab" id="fab" onclick="openFab()">+</button>
+</div>
+
+<!-- Modal container -->
+<div id="modal"></div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════
+//  PWA SETUP
+// ══════════════════════════════════════════════
+
+// Inject manifest dynamically (single-file PWA trick)
+const manifest = {
+  name: "FinTrack – Expense & Loan Tracker",
+  short_name: "FinTrack",
+  description: "Track expenses, loans and budgets. Works offline.",
+  start_url: location.href,
+  display: "standalone",
+  background_color: "#F5F5F0",
+  theme_color: "#16A34A",
+  orientation: "portrait",
+  icons: [
+    { src: generateIcon(192), sizes: "192x192", type: "image/png", purpose: "any maskable" },
+    { src: generateIcon(512), sizes: "512x512", type: "image/png", purpose: "any maskable" }
+  ]
+};
+
+function generateIcon(size) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  const r = size * 0.22;
+  // Background gradient
+  const g = ctx.createLinearGradient(0, 0, size, size);
+  g.addColorStop(0, '#16A34A');
+  g.addColorStop(1, '#15803D');
+  // Rounded rect
+  ctx.beginPath();
+  ctx.moveTo(r, 0); ctx.lineTo(size-r, 0);
+  ctx.quadraticCurveTo(size, 0, size, r);
+  ctx.lineTo(size, size-r);
+  ctx.quadraticCurveTo(size, size, size-r, size);
+  ctx.lineTo(r, size);
+  ctx.quadraticCurveTo(0, size, 0, size-r);
+  ctx.lineTo(0, r);
+  ctx.quadraticCurveTo(0, 0, r, 0);
+  ctx.closePath();
+  ctx.fillStyle = g;
+  ctx.fill();
+  // Letter F
+  ctx.fillStyle = '#fff';
+  ctx.font = `bold ${size*.45}px -apple-system,sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('F', size/2, size/2 + size*.02);
+  return c.toDataURL('image/png');
+}
+
+// Inject manifest link
+const mBlob = new Blob([JSON.stringify(manifest)], {type:'application/manifest+json'});
+const mUrl = URL.createObjectURL(mBlob);
+const mLink = document.createElement('link');
+mLink.rel = 'manifest'; mLink.href = mUrl;
+document.head.appendChild(mLink);
+
+// Apple touch icon
+const appleLink = document.createElement('link');
+appleLink.rel = 'apple-touch-icon';
+appleLink.href = generateIcon(180);
+document.head.appendChild(appleLink);
+
+// Favicon
+const faviconLink = document.createElement('link');
+faviconLink.rel = 'icon'; faviconLink.type = 'image/png';
+faviconLink.href = generateIcon(64);
+document.head.appendChild(faviconLink);
+
+// Service Worker (inline as blob)
+const SW_CODE = `
+const CACHE = 'fintrack-v1';
+const SELF_URL = '${location.href}';
+
+self.addEventListener('install', e => {
+  e.waitUntil(
+    caches.open(CACHE).then(c => c.add(SELF_URL)).then(() => self.skipWaiting())
+  );
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys().then(keys => Promise.all(
+      keys.filter(k => k !== CACHE).map(k => caches.delete(k))
+    )).then(() => self.clients.claim())
+  );
+});
+self.addEventListener('fetch', e => {
+  e.respondWith(
+    caches.match(e.request).then(r => r || fetch(e.request).catch(() => caches.match(SELF_URL)))
+  );
+});
+`;
+
+if ('serviceWorker' in navigator) {
+  const swBlob = new Blob([SW_CODE], {type:'text/javascript'});
+  const swUrl = URL.createObjectURL(swBlob);
+  navigator.serviceWorker.register(swUrl, {scope: './'})
+    .then(() => console.log('SW registered'))
+    .catch(e => console.warn('SW:', e));
+}
+
+// Install prompt
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').style.display = 'flex';
+});
+document.getElementById('install-yes-btn').addEventListener('click', async () => {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') showToast('✅ FinTrack installed!');
+    deferredPrompt = null;
+  }
+  dismissInstall();
+});
+function dismissInstall() {
+  document.getElementById('install-banner').style.display = 'none';
+}
+window.addEventListener('appinstalled', () => { showToast('✅ App installed!'); dismissInstall(); });
+
+// Toast
+function showToast(msg, dur=2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+// ══════════════════════════════════════════════
+//  CONSTANTS
+// ══════════════════════════════════════════════
+const CATS = ['Food','Transport','Housing','Shopping','Health','Entertainment','Other'];
+const COLORS = {Food:'#F59E0B',Transport:'#3B82F6',Housing:'#8B5CF6',Shopping:'#EC4899',Health:'#EF4444',Entertainment:'#06B6D4',Other:'#9CA3AF'};
+const ICONS  = {Food:'🍽️',Transport:'🚗',Housing:'🏠',Shopping:'🛍️',Health:'💊',Entertainment:'🎬',Other:'📦'};
+
+// ── Seed data ──────────────────────────────────
+const SEED_EXP = [
+  {id:1,date:'2026-03-05',amount:25000,category:'Housing',description:'March Rent'},
+  {id:2,date:'2026-03-12',amount:4500,category:'Food',description:'Grocery store'},
+  {id:3,date:'2026-03-18',amount:2200,category:'Transport',description:'Fuel & Uber'},
+  {id:4,date:'2026-04-01',amount:25000,category:'Housing',description:'April Rent'},
+  {id:5,date:'2026-04-02',amount:1800,category:'Food',description:'Dining out'},
+  {id:6,date:'2026-04-03',amount:1200,category:'Health',description:'Pharmacy'},
+  {id:7,date:'2026-04-03',amount:3500,category:'Shopping',description:'Clothes'},
+];
+const SEED_LOANS = [
+  {id:1,type:'personal',person:'Ahmed',amount:15000,direction:'lent',dueDate:'2026-05-01',paid:false,notes:'Car repair'},
+  {id:2,type:'personal',person:'Sara',amount:8000,direction:'borrowed',dueDate:'2026-06-15',paid:false,notes:'Emergency'},
+  {id:3,type:'personal',person:'Bilal',amount:5000,direction:'lent',dueDate:'2026-04-20',paid:true,notes:'Books'},
+  {id:4,type:'bank',lender:'HBL Bank',totalAmount:500000,remainingBalance:382000,monthlyPayment:12500,interestRate:14,startDate:'2024-01-01',notes:'Home loan'},
+  {id:5,type:'bank',lender:'Meezan Bank',totalAmount:150000,remainingBalance:67000,monthlyPayment:7200,interestRate:18,startDate:'2025-03-01',notes:'Car financing'},
+];
+const SEED_BUDGETS = {Food:10000,Transport:5000,Housing:25000,Shopping:8000,Health:4000,Entertainment:3000,Other:2000};
+
+// ══════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════
+let tab='dashboard', loanTab='personal', catFilter='All', editingBudget=null, nextId=50;
+let expenses=[], loans=[], budgets={};
+
+function loadData(){
+  try {
+    expenses = JSON.parse(localStorage.getItem('ft2_exp')) || deepCopy(SEED_EXP);
+    loans    = JSON.parse(localStorage.getItem('ft2_loans')) || deepCopy(SEED_LOANS);
+    budgets  = JSON.parse(localStorage.getItem('ft2_budgets')) || deepCopy(SEED_BUDGETS);
+    nextId   = parseInt(localStorage.getItem('ft2_nid')||'50');
+  } catch(e) {
+    expenses=deepCopy(SEED_EXP); loans=deepCopy(SEED_LOANS); budgets=deepCopy(SEED_BUDGETS);
+  }
+}
+function saveData(){
+  localStorage.setItem('ft2_exp', JSON.stringify(expenses));
+  localStorage.setItem('ft2_loans', JSON.stringify(loans));
+  localStorage.setItem('ft2_budgets', JSON.stringify(budgets));
+  localStorage.setItem('ft2_nid', nextId);
+}
+function deepCopy(o){return JSON.parse(JSON.stringify(o));}
+
+// ══════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════
+const fmt = n => 'PKR ' + Math.round(n).toLocaleString('en-PK');
+function thisMonthExp(){
+  const now=new Date();
+  return expenses.filter(e=>{const d=new Date(e.date);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();});
+}
+function byCategory(list){
+  const m={};
+  list.forEach(e=>{m[e.category]=(m[e.category]||0)+e.amount;});
+  return Object.entries(m).map(([name,value])=>({name,value})).sort((a,b)=>b.value-a.value);
+}
+function h(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function donut(cats, total){
+  if(!cats.length) return '#EBEBEB';
+  let parts=[], deg=0;
+  cats.forEach(c=>{const s=c.value/total*360;parts.push(`${COLORS[c.name]||'#9CA3AF'} ${deg}deg ${deg+s}deg`);deg+=s;});
+  return `conic-gradient(${parts.join(',')})`;
+}
+
+// ══════════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════════
+function setTab(t){
+  tab=t; loanTab='personal'; catFilter='All'; editingBudget=null;
+  document.querySelectorAll('.bnav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  const fab=document.getElementById('fab');
+  fab.style.display=(t==='expenses'||t==='loans')?'flex':'none';
+  document.querySelector('.scroll-area').scrollTop=0;
+  render();
+}
+function openFab(){ if(tab==='expenses') showExpenseModal(); else showLoanModal(); }
+
+// ══════════════════════════════════════════════
+//  RENDER ROUTER
+// ══════════════════════════════════════════════
+function render(){
+  const el=document.getElementById('main');
+  if(tab==='dashboard') el.innerHTML=renderDashboard();
+  else if(tab==='expenses') el.innerHTML=renderExpenses();
+  else if(tab==='loans') el.innerHTML=renderLoans();
+  else if(tab==='budget') el.innerHTML=renderBudget();
+  else if(tab==='reports') el.innerHTML=renderReports();
+}
+
+// ══════════════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════════════
+function renderDashboard(){
+  const tm=thisMonthExp();
+  const spent=tm.reduce((s,e)=>s+e.amount,0);
+  const totalBudget=Object.values(budgets).reduce((s,v)=>s+v,0);
+  const pct=Math.min(100,Math.round(spent/totalBudget*100));
+  const pc=pct>90?'#DC2626':pct>70?'#F59E0B':'#16A34A';
+
+  const personal=loans.filter(l=>l.type==='personal');
+  const lent=personal.filter(l=>l.direction==='lent'&&!l.paid).reduce((s,l)=>s+l.amount,0);
+  const borr=personal.filter(l=>l.direction==='borrowed'&&!l.paid).reduce((s,l)=>s+l.amount,0);
+  const bankDebt=loans.filter(l=>l.type==='bank').reduce((s,l)=>s+l.remainingBalance,0);
+  const pending=personal.filter(l=>!l.paid).slice(0,4);
+  const cats=byCategory(tm);
+
+  return `
+  <div style="margin-bottom:20px">
+    <div class="label">THIS MONTH'S SPENDING</div>
+    <div class="big-num">${fmt(spent)}</div>
+    <div style="font-size:13px;color:${pc};margin-top:2px;font-weight:600">${pct}% of ${fmt(totalBudget)} budget</div>
+  </div>
+  <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%;background:${pc}"></div></div>
+  <div style="height:16px"></div>
+
+  <div class="card-row">
+    <div class="card card-green" style="margin-bottom:0">
+      <div class="label label-green">OWED TO YOU</div>
+      <div class="mid-num" style="color:#15803D">${fmt(lent)}</div>
+      <div class="sm-note">Personal lent</div>
+    </div>
+    <div class="card card-red" style="margin-bottom:0">
+      <div class="label label-red">YOU OWE</div>
+      <div class="mid-num" style="color:#DC2626">${fmt(borr+bankDebt)}</div>
+      <div class="sm-note">Personal + Bank</div>
+    </div>
+  </div>
+  <div style="height:10px"></div>
+
+  <div class="card">
+    <div class="label label-red">TOTAL BANK DEBT</div>
+    <div style="font-size:26px;font-weight:800">${fmt(bankDebt)}</div>
+  </div>
+
+  ${cats.length?`
+  <div class="card">
+    <div style="font-weight:700;font-size:14px;margin-bottom:12px">Spending Breakdown</div>
+    <div class="donut-wrap">
+      <div class="donut" style="background:${donut(cats,spent)}"></div>
+      <div class="legend">
+        ${cats.map(c=>`<div class="legend-item">
+          <div class="legend-dot" style="background:${COLORS[c.name]||'#9CA3AF'}"></div>
+          <span class="legend-label">${c.name}</span>
+          <span class="legend-val">${fmt(c.value)}</span>
+        </div>`).join('')}
+      </div>
+    </div>
+  </div>`:''}
+
+  ${pending.length?`
+  <div class="card">
+    <div style="font-weight:700;font-size:14px;margin-bottom:10px">Pending Loans</div>
+    ${pending.map(l=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #F8F8F6">
+      <div>
+        <div style="font-weight:600;font-size:14px">${h(l.person)}</div>
+        <div style="font-size:12px;color:#9CA3AF">${l.dueDate?'Due '+l.dueDate:'No due date'}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-weight:700;color:${l.direction==='lent'?'#16A34A':'#DC2626'}">${fmt(l.amount)}</div>
+        <div style="font-size:11px;color:${l.direction==='lent'?'#16A34A':'#DC2626'}">${l.direction==='lent'?'Lent':'Borrowed'}</div>
+      </div>
+    </div>`).join('')}
+  </div>`:''}`;
+}
+
+// ══════════════════════════════════════════════
+//  EXPENSES
+// ══════════════════════════════════════════════
+function renderExpenses(){
+  const sorted=[...expenses].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const filtered=catFilter==='All'?sorted:sorted.filter(e=>e.category===catFilter);
+  const tm=thisMonthExp();
+
+  let budgetBar='';
+  if(catFilter!=='All'&&budgets[catFilter]){
+    const s=tm.filter(e=>e.category===catFilter).reduce((a,e)=>a+e.amount,0);
+    const p=Math.min(100,Math.round(s/budgets[catFilter]*100));
+    const pc=p>90?'#DC2626':p>70?'#F59E0B':'#16A34A';
+    budgetBar=`<div class="card card-green" style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px">
+        <b>${catFilter} Budget</b><span>${fmt(s)} / ${fmt(budgets[catFilter])}</span>
+      </div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${p}%;background:${pc}"></div></div>
+    </div>`;
+  }
+
+  const list=filtered.length===0
+    ?`<div class="empty"><div class="empty-icon">💸</div><div class="empty-text">No expenses yet.<br>Tap + to add one.</div></div>`
+    :filtered.map(e=>`
+    <div class="exp-item">
+      <div class="cat-icon-wrap" style="background:${COLORS[e.category]||'#E5E7EB'}1A">${ICONS[e.category]||'📦'}</div>
+      <div style="flex:1;min-width:0">
+        <div class="exp-name">${h(e.description)}</div>
+        <div class="exp-meta">${e.category} · ${e.date}</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div class="exp-amt">${fmt(e.amount)}</div>
+        <button class="del-btn" onclick="deleteExpense(${e.id})">Remove</button>
+      </div>
+    </div>`).join('');
+
+  return `
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+    <div class="section-title" style="margin:0">Expenses</div>
+    <button class="add-top-btn" onclick="showExpenseModal()">+ Add</button>
+  </div>
+  <div class="pills">
+    <button class="pill ${catFilter==='All'?'active':''}" onclick="setCatFilter('All')">All</button>
+    ${CATS.map(c=>`<button class="pill ${catFilter===c?'active':''}" onclick="setCatFilter('${c}')">${ICONS[c]} ${c}</button>`).join('')}
+  </div>
+  ${budgetBar}${list}`;
+}
+function setCatFilter(f){catFilter=f;render();}
+
+// ══════════════════════════════════════════════
+//  LOANS
+// ══════════════════════════════════════════════
+function renderLoans(){
+  const personal=loans.filter(l=>l.type==='personal');
+  const bank=loans.filter(l=>l.type==='bank');
+  const lentTotal=personal.filter(l=>l.direction==='lent'&&!l.paid).reduce((s,l)=>s+l.amount,0);
+  const borrowTotal=personal.filter(l=>l.direction==='borrowed'&&!l.paid).reduce((s,l)=>s+l.amount,0);
+  const bankTotal=bank.reduce((s,l)=>s+l.remainingBalance,0);
+  const bankMonthly=bank.reduce((s,l)=>s+l.monthlyPayment,0);
+
+  let content='';
+  if(loanTab==='personal'){
+    const cards=personal.length===0
+      ?`<div class="empty"><div class="empty-icon">🤝</div><div class="empty-text">No personal loans yet.</div></div>`
+      :personal.map(l=>`
+      <div class="loan-item">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <span class="loan-name">${h(l.person)}</span>
+            <span class="badge ${l.direction==='lent'?'badge-green':'badge-red'}">${l.direction==='lent'?'Lent':'Borrowed'}</span>
+            ${l.paid?`<span class="badge badge-gray">Settled</span>`:''}
+            <div class="loan-meta">${h(l.notes||'—')}${l.dueDate?' · Due '+l.dueDate:''}</div>
+          </div>
+          <div style="font-weight:800;font-size:16px;color:${l.direction==='lent'?'#16A34A':'#DC2626'};text-align:right">${fmt(l.amount)}</div>
+        </div>
+        <div class="loan-actions">
+          <button class="btn-outline ${l.paid?'settled':''}" onclick="togglePaid(${l.id})">${l.paid?'✓ Settled':'Mark Settled'}</button>
+          <button class="btn-danger-sm" onclick="deleteLoan(${l.id})">Delete</button>
+        </div>
+      </div>`).join('');
+
+    content=`
+    <div class="card-row">
+      <div class="card card-green" style="margin-bottom:0;text-align:center">
+        <div class="label label-green">OWED TO YOU</div>
+        <div class="mid-num" style="color:#15803D">${fmt(lentTotal)}</div>
+      </div>
+      <div class="card card-red" style="margin-bottom:0;text-align:center">
+        <div class="label label-red">YOU OWE</div>
+        <div class="mid-num" style="color:#DC2626">${fmt(borrowTotal)}</div>
+      </div>
+    </div><div style="height:12px"></div>${cards}`;
+  } else {
+    const cards=bank.length===0
+      ?`<div class="empty"><div class="empty-icon">🏦</div><div class="empty-text">No bank loans yet.</div></div>`
+      :bank.map(l=>{
+        const p=Math.round(((l.totalAmount-l.remainingBalance)/l.totalAmount)*100);
+        return `
+        <div class="loan-item">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
+            <div>
+              <div class="loan-name">${h(l.lender)}</div>
+              <div class="loan-meta">${h(l.notes||'—')} · ${l.interestRate}% p.a.</div>
+            </div>
+            <button class="btn-danger-sm" onclick="deleteLoan(${l.id})">Delete</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px">
+            <span style="color:#6B7280">Remaining</span>
+            <b style="color:#DC2626">${fmt(l.remainingBalance)} <span style="color:#9CA3AF;font-weight:400">/ ${fmt(l.totalAmount)}</span></b>
+          </div>
+          <div class="bar-wrap" style="background:#FEE2E2"><div class="bar-fill" style="width:${p}%;background:#16A34A"></div></div>
+          <div style="font-size:12px;color:#9CA3AF;margin-top:4px">${p}% paid off · Monthly: ${fmt(l.monthlyPayment)}</div>
+        </div>`}).join('');
+
+    content=`
+    <div class="card card-red">
+      <div class="label label-red">TOTAL OUTSTANDING</div>
+      <div style="font-size:28px;font-weight:800">${fmt(bankTotal)}</div>
+      <div class="sm-note">Monthly payments: ${fmt(bankMonthly)}</div>
+    </div>${cards}`;
+  }
+
+  return `
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+    <div class="section-title" style="margin:0">Loans</div>
+    <button class="add-top-btn" onclick="showLoanModal()">+ Add</button>
+  </div>
+  <div class="sub-tabs">
+    <button class="sub-tab ${loanTab==='personal'?'active':''}" onclick="setLoanTab('personal')">👥 Personal</button>
+    <button class="sub-tab ${loanTab==='bank'?'active':''}" onclick="setLoanTab('bank')">🏦 Bank</button>
+  </div>${content}`;
+}
+function setLoanTab(t){loanTab=t;render();}
+
+// ══════════════════════════════════════════════
+//  BUDGET
+// ══════════════════════════════════════════════
+function renderBudget(){
+  const tm=thisMonthExp();
+  const totalBudget=Object.values(budgets).reduce((s,v)=>s+v,0);
+  const totalSpent=tm.reduce((s,e)=>s+e.amount,0);
+
+  return `
+  <div class="section-title">Monthly Budget</div>
+  <div style="font-size:13px;color:#9CA3AF;margin-bottom:16px;margin-top:-10px">Budget: ${fmt(totalBudget)} · Spent: ${fmt(totalSpent)}</div>
+  ${CATS.map(cat=>{
+    const spent=tm.filter(e=>e.category===cat).reduce((s,e)=>s+e.amount,0);
+    const bud=budgets[cat]||0;
+    const pct=bud>0?Math.min(100,Math.round(spent/bud*100)):0;
+    const over=spent>bud;
+    const pc=over?'#DC2626':pct>80?'#F59E0B':'#16A34A';
+    const editRow=editingBudget===cat
+      ?`<div class="edit-row">
+          <input class="inline-input" id="bedit" type="number" value="${bud}" inputmode="decimal">
+          <button class="confirm-btn" onclick="saveBudget('${cat}')">✓</button>
+          <button class="cancel-btn" onclick="cancelBudget()">✕</button>
+        </div>`
+      :`<button class="edit-btn" onclick="startEditBudget('${cat}')">Edit</button>`;
+    return `
+    <div class="budget-item">
+      <div class="budget-row">
+        <div class="budget-cat">${ICONS[cat]} ${cat}</div>
+        ${editRow}
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#9CA3AF;margin-bottom:6px">
+        <span>${fmt(spent)} spent</span>
+        <span style="color:${over?'#DC2626':'#9CA3AF'}">${fmt(bud)}${over?' ⚠️ Over!':''}</span>
+      </div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%;background:${pc}"></div></div>
+      <div style="font-size:11px;color:#9CA3AF;margin-top:3px">${pct}% used</div>
+    </div>`}).join('')}`;
+}
+function startEditBudget(cat){editingBudget=cat;render();setTimeout(()=>{const i=document.getElementById('bedit');if(i){i.focus();i.select();}},60);}
+function cancelBudget(){editingBudget=null;render();}
+function saveBudget(cat){
+  const v=parseFloat(document.getElementById('bedit').value);
+  if(!isNaN(v)&&v>0){budgets[cat]=v;saveData();showToast('✅ Budget updated');}
+  editingBudget=null;render();
+}
+
+// ══════════════════════════════════════════════
+//  REPORTS
+// ══════════════════════════════════════════════
+function renderReports(){
+  const tm=thisMonthExp();
+  const cats=byCategory(tm);
+  const spent=tm.reduce((s,e)=>s+e.amount,0);
+
+  // Monthly totals
+  const monthly={};
+  expenses.forEach(e=>{
+    const d=new Date(e.date);
+    const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    const label=d.toLocaleDateString('en-PK',{month:'short',year:'2-digit'});
+    if(!monthly[key])monthly[key]={label,total:0};
+    monthly[key].total+=e.amount;
+  });
+  const months=Object.values(monthly).sort((a,b)=>a.label<b.label?-1:1);
+  const maxM=months.reduce((m,x)=>Math.max(m,x.total),1);
+
+  const personal=loans.filter(l=>l.type==='personal');
+  const lentT=personal.filter(l=>l.direction==='lent'&&!l.paid).reduce((s,l)=>s+l.amount,0);
+  const borrowT=personal.filter(l=>l.direction==='borrowed'&&!l.paid).reduce((s,l)=>s+l.amount,0);
+  const bankT=loans.filter(l=>l.type==='bank').reduce((s,l)=>s+l.remainingBalance,0);
+  const net=lentT-borrowT-bankT;
+
+  return `
+  <div class="section-title">Reports</div>
+
+  <div class="card">
+    <div style="font-weight:700;font-size:14px;margin-bottom:12px">Monthly Spending</div>
+    ${months.length===0?`<div style="color:#9CA3AF;font-size:13px">No data yet</div>`:`
+    <div class="bar-chart">
+      ${months.map(m=>`
+      <div class="bar-col">
+        <div class="bar-val">${m.total>=1000?(m.total/1000).toFixed(0)+'k':m.total}</div>
+        <div style="flex:1;display:flex;align-items:flex-end;width:100%">
+          <div class="bar-body" style="height:${Math.max(4,Math.round(m.total/maxM*80))}px"></div>
+        </div>
+        <div class="bar-label">${m.label}</div>
+      </div>`).join('')}
+    </div>`}
+  </div>
+
+  ${cats.length?`
+  <div class="card">
+    <div style="font-weight:700;font-size:14px;margin-bottom:12px">This Month by Category</div>
+    <div class="donut-wrap">
+      <div class="donut" style="background:${donut(cats,spent)}"></div>
+      <div class="legend">
+        ${cats.map(c=>`<div class="legend-item">
+          <div class="legend-dot" style="background:${COLORS[c.name]||'#9CA3AF'}"></div>
+          <span class="legend-label">${c.name}</span>
+          <span class="legend-val">${spent>0?Math.round(c.value/spent*100)+'%':'—'}</span>
+        </div>`).join('')}
+      </div>
+    </div>
+  </div>`:''}
+
+  <div class="card">
+    <div style="font-weight:700;font-size:14px;margin-bottom:12px">Loan Summary</div>
+    ${[
+      {label:'Owed to you',value:lentT,color:'#16A34A'},
+      {label:'You owe (personal)',value:borrowT,color:'#DC2626'},
+      {label:'Bank debt',value:bankT,color:'#7C3AED'},
+      {label:'Net position',value:net,color:net>=0?'#16A34A':'#DC2626'},
+    ].map(r=>`<div class="net-row"><span style="color:#6B7280">${r.label}</span><b style="color:${r.color}">${fmt(Math.abs(r.value))}${r.label==='Net position'&&net<0?' 📉':''}</b></div>`).join('')}
+  </div>`;
+}
+
+// ══════════════════════════════════════════════
+//  ACTIONS
+// ══════════════════════════════════════════════
+function deleteExpense(id){
+  if(!confirm('Remove this expense?'))return;
+  expenses=expenses.filter(e=>e.id!==id);saveData();render();showToast('🗑️ Expense removed');
+}
+function deleteLoan(id){
+  if(!confirm('Delete this loan?'))return;
+  loans=loans.filter(l=>l.id!==id);saveData();render();showToast('🗑️ Loan deleted');
+}
+function togglePaid(id){
+  loans=loans.map(l=>l.id===id?{...l,paid:!l.paid}:l);
+  saveData();render();showToast('✅ Status updated');
+}
+
+// ══════════════════════════════════════════════
+//  MODALS
+// ══════════════════════════════════════════════
+function closeModal(){document.getElementById('modal').innerHTML='';}
+
+function showExpenseModal(){
+  const today=new Date().toISOString().split('T')[0];
+  document.getElementById('modal').innerHTML=`
+  <div class="modal-overlay" onclick="closeModal()">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="modal-hdr">
+        <div class="modal-title">Add Expense</div>
+        <button class="close-btn" onclick="closeModal()">✕</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <input class="form-input" id="e-desc" placeholder="e.g. Grocery store" type="text" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Amount (PKR)</label>
+        <input class="form-input" id="e-amt" placeholder="0" type="number" inputmode="decimal">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select class="form-select" id="e-cat">
+          ${CATS.map(c=>`<option value="${c}">${ICONS[c]} ${c}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input class="form-input" id="e-date" type="date" value="${today}">
+      </div>
+      <button class="btn-primary" onclick="submitExpense()">💾 Save Expense</button>
+    </div>
+  </div>`;
+  setTimeout(()=>document.getElementById('e-desc').focus(),100);
+}
+
+function submitExpense(){
+  const desc=document.getElementById('e-desc').value.trim();
+  const amt=parseFloat(document.getElementById('e-amt').value);
+  const cat=document.getElementById('e-cat').value;
+  const date=document.getElementById('e-date').value;
+  if(!desc||isNaN(amt)||amt<=0){showToast('⚠️ Fill description and amount');return;}
+  expenses.push({id:nextId++,description:desc,amount:amt,category:cat,date});
+  saveData();closeModal();render();showToast('✅ Expense saved!');
+}
+
+function showLoanModal(){
+  const today=new Date().toISOString().split('T')[0];
+  document.getElementById('modal').innerHTML=`
+  <div class="modal-overlay" onclick="closeModal()">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="modal-hdr">
+        <div class="modal-title">Add Loan</div>
+        <button class="close-btn" onclick="closeModal()">✕</button>
+      </div>
+      <div class="sub-tabs">
+        <button class="sub-tab active" id="lt-p" onclick="switchLoanForm('personal')">👥 Personal</button>
+        <button class="sub-tab" id="lt-b" onclick="switchLoanForm('bank')">🏦 Bank</button>
+      </div>
+      <div id="lfa">${personalForm()}</div>
+    </div>
+  </div>`;
+}
+
+function switchLoanForm(t){
+  document.getElementById('lt-p').className='sub-tab'+(t==='personal'?' active':'');
+  document.getElementById('lt-b').className='sub-tab'+(t==='bank'?' active':'');
+  document.getElementById('lfa').innerHTML=t==='personal'?personalForm():bankForm();
+}
+
+function personalForm(){return `
+  <div class="form-group"><label class="form-label">Person's Name</label><input class="form-input" id="l-p" placeholder="e.g. Ahmed" type="text"></div>
+  <div class="form-group"><label class="form-label">Amount (PKR)</label><input class="form-input" id="l-a" placeholder="0" type="number" inputmode="decimal"></div>
+  <div class="form-group"><label class="form-label">Direction</label>
+    <select class="form-select" id="l-d"><option value="lent">💸 I Lent Money</option><option value="borrowed">🤲 I Borrowed Money</option></select>
+  </div>
+  <div class="form-group"><label class="form-label">Due Date</label><input class="form-input" id="l-due" type="date"></div>
+  <div class="form-group"><label class="form-label">Notes (optional)</label><input class="form-input" id="l-n" placeholder="Purpose..." type="text"></div>
+  <button class="btn-primary" onclick="submitPersonal()">💾 Save Loan</button>`;}
+
+function bankForm(){
+  const today=new Date().toISOString().split('T')[0];
+  return `
+  <div class="form-group"><label class="form-label">Bank / Lender Name</label><input class="form-input" id="b-l" placeholder="e.g. HBL Bank" type="text"></div>
+  <div class="form-group"><label class="form-label">Total Loan Amount (PKR)</label><input class="form-input" id="b-t" placeholder="0" type="number" inputmode="decimal"></div>
+  <div class="form-group"><label class="form-label">Remaining Balance (PKR)</label><input class="form-input" id="b-r" placeholder="Leave blank if new loan" type="number" inputmode="decimal"></div>
+  <div class="form-group"><label class="form-label">Monthly Payment (PKR)</label><input class="form-input" id="b-m" placeholder="0" type="number" inputmode="decimal"></div>
+  <div class="form-group"><label class="form-label">Interest Rate (% p.a.)</label><input class="form-input" id="b-i" placeholder="0" type="number" inputmode="decimal"></div>
+  <div class="form-group"><label class="form-label">Start Date</label><input class="form-input" id="b-s" type="date" value="${today}"></div>
+  <div class="form-group"><label class="form-label">Notes (optional)</label><input class="form-input" id="b-n" placeholder="Purpose..." type="text"></div>
+  <button class="btn-primary" onclick="submitBank()">💾 Save Loan</button>`;}
+
+function submitPersonal(){
+  const p=document.getElementById('l-p').value.trim();
+  const a=parseFloat(document.getElementById('l-a').value);
+  const d=document.getElementById('l-d').value;
+  const due=document.getElementById('l-due').value;
+  const n=document.getElementById('l-n').value.trim();
+  if(!p||isNaN(a)||a<=0){showToast('⚠️ Fill name and amount');return;}
+  loans.push({id:nextId++,type:'personal',person:p,amount:a,direction:d,dueDate:due,paid:false,notes:n});
+  saveData();closeModal();render();showToast('✅ Loan saved!');
+}
+
+function submitBank(){
+  const l=document.getElementById('b-l').value.trim();
+  const t=parseFloat(document.getElementById('b-t').value);
+  const r=parseFloat(document.getElementById('b-r').value)||t;
+  const m=parseFloat(document.getElementById('b-m').value)||0;
+  const i=parseFloat(document.getElementById('b-i').value)||0;
+  const s=document.getElementById('b-s').value;
+  const n=document.getElementById('b-n').value.trim();
+  if(!l||isNaN(t)||t<=0){showToast('⚠️ Fill lender name and amount');return;}
+  loans.push({id:nextId++,type:'bank',lender:l,totalAmount:t,remainingBalance:r,monthlyPayment:m,interestRate:i,startDate:s,notes:n});
+  saveData();closeModal();render();showToast('✅ Loan saved!');
+}
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+loadData();
+document.getElementById('hdr-date').textContent = new Date().toLocaleDateString('en-PK',{month:'long',year:'numeric'});
+render();
+</script>
+</body>
+</html>
